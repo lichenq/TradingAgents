@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta
@@ -114,6 +115,73 @@ def run_cn_prefetch(
         status = "ok" if block and "暂无" not in block else "empty"
         return "fund_flow", status
 
+    def task_national_holder() -> Tuple[str, str]:
+        from tradingagents.dataflows.a_share_runner import run_script
+        from tradingagents.dataflows.national_holder import (
+            format_national_holder_markdown,
+            parse_from_events_payload,
+            summarize_national_holder,
+        )
+
+        ok, _raw, data = run_script(
+            "fetch_stock_events.py",
+            ["--code", code6, "--limit", "20", "--json"],
+            timeout=55,
+        )
+        if ok and isinstance(data, dict):
+            _cache(f"events_json:{code6}", json.dumps(data, ensure_ascii=False))
+            summary = summarize_national_holder(parse_from_events_payload(data))
+            md = format_national_holder_markdown(summary)
+            _cache(f"national_holder:{code6}", md)
+            return "national_holder", "ok" if md else "empty"
+        return "national_holder", "empty"
+
+    def task_industry_flow() -> Tuple[str, str]:
+        from tradingagents.dataflows.sector_queries import fetch_sector_payload
+        from tradingagents.dataflows.sector_industry_fund_flow import format_industry_flow_markdown
+
+        payload = fetch_sector_payload(ticker)
+        industry = (payload.get("industry") or "").strip() if payload else ""
+        md = format_industry_flow_markdown(industry) if industry else ""
+        _cache(f"industry_fund_flow:{code6}", md)
+        return "industry_flow", "ok" if md else "empty"
+
+    def task_bubble_risk() -> Tuple[str, str]:
+        from tradingagents.dataflows.bubble_risk import compute_bubble_risk, format_bubble_risk_markdown
+        from tradingagents.dataflows.cn_valuation import fetch_cn_valuation_payload
+
+        events_payload = None
+        events_raw = get_prefetched(f"events_json:{code6}")
+        if events_raw:
+            try:
+                events_payload = json.loads(events_raw)
+            except json.JSONDecodeError:
+                events_payload = None
+
+        pe = None
+        val_raw = get_prefetched(f"valuation_json:{code6}")
+        if val_raw:
+            try:
+                pe = (json.loads(val_raw).get("primary") or {}).get("pe_ttm")
+            except (json.JSONDecodeError, TypeError, ValueError):
+                pe = None
+        if pe is None:
+            _ok, payload, _md = fetch_cn_valuation_payload(ticker, trade_date, config)
+            if _ok and payload:
+                pe = (payload.get("primary") or {}).get("pe_ttm")
+
+        result = compute_bubble_risk(
+            ticker,
+            trade_date,
+            config,
+            events_payload=events_payload,
+            pe_ttm=float(pe) if pe is not None else None,
+        )
+        md = format_bubble_risk_markdown(result)
+        _cache(f"bubble_risk:{code6}", md)
+        _cache(f"bubble_risk_json:{code6}", json.dumps(result.to_dict(), ensure_ascii=False))
+        return "bubble_risk", result.level
+
     jobs = [
         task_sector,
         task_valuation,
@@ -123,6 +191,9 @@ def run_cn_prefetch(
         task_kline,
         task_news,
         task_fund_flow,
+        task_national_holder,
+        task_industry_flow,
+        task_bubble_risk,
     ]
     workers = max(1, min(max_workers, len(jobs)))
     lines: List[str] = []

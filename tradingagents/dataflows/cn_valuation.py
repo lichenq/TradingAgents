@@ -318,9 +318,17 @@ def require_cn_valuation_ready(ticker: str, config: dict) -> str:
     else:
         val_block = get_prefetched(f"valuation:{code6}") or ""
 
-    # 动态调取最新资金主力净流入并进行拼接注入
-    ff_block = get_prefetched(f"fund_flow:{code6}") or ""
-    if ff_block.strip():
-        return f"{val_block.rstrip()}\n\n{ff_block.strip()}\n"
+    parts = [val_block.rstrip()]
+    for key in (
+        f"national_holder:{code6}",
+        f"industry_fund_flow:{code6}",
+        f"bubble_risk:{code6}",
+        f"fund_flow:{code6}",
+    ):
+        block = get_prefetched(key) or ""
+        if block.strip():
+            parts.append(block.strip())
 
+    if len(parts) > 1:
+        return "\n\n".join(parts) + "\n"
     return val_block

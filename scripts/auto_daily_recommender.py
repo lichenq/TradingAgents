@@ -38,8 +38,10 @@ if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
 from tradingagents.default_config import DEFAULT_CONFIG
+from tradingagents.dataflows.bubble_risk import load_sector_blacklist
+from tradingagents.dataflows.config import set_config
 from tradingagents.dataflows.trade_date import resolve_default_trade_date
-from tradingagents.graph.storage import _resolve_db, init_db
+from tradingagents.graph.storage import _resolve_db, init_db, query_report_flexible
 
 logging.basicConfig(
     level=logging.INFO,
@@ -140,23 +142,19 @@ def extract_price_and_stop_loss(trader_plan: str, decision_text: str, current_pr
     return entry_price, stop_loss, sizing
 
 
-def fetch_report_data(ticker: str, trade_date: str, db_path: Path) -> Tuple[str, str]:
-    """Retrieve deep report contents from SQLite reports table."""
-    conn = sqlite3.connect(str(db_path))
-    conn.row_factory = sqlite3.Row
+def fetch_report_data(
+    code: str,
+    trade_date: str,
+    results_dir: str,
+    db_path: Path,
+) -> Tuple[str, str]:
+    """Retrieve deep report contents from SQLite reports table (ticker alias tolerant)."""
     try:
-        cursor = conn.cursor()
-        cursor.execute(
-            "SELECT trader_investment_plan, final_trade_decision FROM reports WHERE ticker = ? AND trade_date = ?",
-            (ticker, trade_date)
-        )
-        row = cursor.fetchone()
+        row = query_report_flexible(results_dir, code, trade_date, db_path=db_path)
         if row:
-            return row["trader_investment_plan"] or "", row["final_trade_decision"] or ""
+            return row.get("trader_investment_plan") or "", row.get("final_trade_decision") or ""
     except Exception as e:
-        logger.error(f"Error reading SQLite reports: {e}")
-    finally:
-        conn.close()
+        logger.error(f"Error reading SQLite reports for {code}: {e}")
     return "", ""
 
 
@@ -222,6 +220,13 @@ def main() -> int:
         trade_date = resolve_default_trade_date()
     logger.info(f"Target Analysis Trading Date: {trade_date}")
 
+    cfg = DEFAULT_CONFIG.copy()
+    cfg["results_dir"] = results_dir
+    set_config(cfg)
+    sector_blacklist = load_sector_blacklist(trade_date, cfg)
+    if sector_blacklist:
+        logger.info("板块派发黑名单（recommend 将自动过滤）: %s", ", ".join(sector_blacklist))
+
     # Step 1: Dynamic Validation Loop
     # We want EXACTLY 3 recommended stocks. We'll try validate_top starting at 5.
     # If we find fewer than 3 Buy/Overweight/Hold recommendations, we'll expand to 10, then 15.
@@ -267,14 +272,17 @@ def main() -> int:
     # Step 2: Extraction and Compilation
     bulletin_data = []
     for r in final_selected:
-        ticker = r["ticker"]
+        code = r.get("code") or r.get("ticker") or ""
+        if not code:
+            logger.warning("Skipping recommendation row without code: %s", r)
+            continue
         name = r["name"]
         rating = r["rating"]
         current_price = float(r.get("price") or 0.0)
         score = float(r.get("score") or 0.0)
         reason = r.get("reason") or ""
         
-        trader_plan, pm_decision = fetch_report_data(ticker, trade_date, db_path)
+        trader_plan, pm_decision = fetch_report_data(code, trade_date, results_dir, db_path)
         entry_price, stop_loss, sizing = extract_price_and_stop_loss(trader_plan, pm_decision, current_price)
         
         # Extract dynamic trigger narrative (first 2 sentences of Executive Summary)
@@ -288,7 +296,8 @@ def main() -> int:
                     trigger_narrative = trigger_narrative[:97] + "..."
                     
         bulletin_data.append({
-            "ticker": ticker,
+            "code": code,
+            "ticker": code,
             "name": name,
             "rating": rating,
             "current_price": current_price,
@@ -346,7 +355,7 @@ def main() -> int:
         ])
         
         for b in bulletin_data:
-            code6 = b["ticker"][-6:]
+            code6 = (b.get("code") or b.get("ticker") or "")[-6:]
             md_lines.append(
                 f"| **{b['name']}** (`{code6}`) | {b['current_price']:.2f} 元 | **{b['entry_price']}** | `{b['stop_loss']}` | *{b['sizing']}* | **{b['rating']}** | {b['triggers']} |"
             )
@@ -375,7 +384,7 @@ def main() -> int:
         print("\n" + "="*50)
         print("🎯 Tomorrow's 3 Stock Recommendations:")
         for b in bulletin_data:
-            code6 = b["ticker"][-6:]
+            code6 = (b.get("code") or b.get("ticker") or "")[-6:]
             print(f"  - {b['name']} ({code6}): Rating={b['rating']}, Price={b['current_price']:.2f}, Entry={b['entry_price']}, Stop={b['stop_loss']}")
         print("="*50 + "\n")
         print("*(Markdown bulletin generation skipped as requested. Run with --md to generate)*")

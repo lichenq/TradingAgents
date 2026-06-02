@@ -43,6 +43,9 @@ from tradingagents.recommend.portfolio_curator import (
 )
 from tradingagents.agents.utils.rating import parse_rating
 from tradingagents.dataflows.a_share_runner import run_script
+from tradingagents.dataflows.bubble_risk import compute_bubble_risk, load_sector_blacklist
+from tradingagents.agents.utils.national_fund_rules import evaluate_national_fund_tier, TIER_L3
+from tradingagents.dataflows.config import get_config, set_config
 
 logging.basicConfig(
     level=logging.INFO,
@@ -485,6 +488,79 @@ def evaluate_regulatory_flags(code: str, name: str) -> Tuple[bool, str]:
     return False, ""
 
 
+def evaluate_bubble_national_flags(
+    code: str,
+    trade_date: str,
+    config: dict,
+) -> Tuple[bool, str]:
+    """Bubble blacklist + national fund L3 veto for recommend pipeline."""
+    code6 = code[-6:]
+    ok, _raw, events = run_a_share_script(
+        "fetch_stock_events.py",
+        ["--code", code6, "--limit", "20", "--json"],
+        timeout=55,
+    )
+    events_payload = events if ok and isinstance(events, dict) else {}
+
+    bubble = compute_bubble_risk(
+        code6,
+        trade_date,
+        config,
+        events_payload=events_payload,
+    )
+    if bubble.blacklist:
+        return True, (
+            f"泡沫/派发风险 {bubble.score:.0f}分({bubble.level})，"
+            f"板块分类={bubble.sector_category}"
+        )
+
+    tier, detail = evaluate_national_fund_tier(
+        code6,
+        pe_ttm=_fetch_pe_ttm_quick(code6),
+        events_payload=events_payload,
+        bubble=bubble,
+        sector_category=bubble.sector_category,
+    )
+    if tier == TIER_L3:
+        return True, detail[:120]
+    return False, ""
+
+
+def _fetch_pe_ttm_quick(code6: str) -> Optional[float]:
+    ok, _raw, data = run_a_share_script(
+        "fetch_realtime.py",
+        ["--quote", code6, "--json"],
+        timeout=20,
+    )
+    if ok and isinstance(data, dict):
+        row = data.get("data") if isinstance(data.get("data"), dict) else data
+        pe = row.get("pe_ttm") or row.get("pe")
+        try:
+            return float(pe) if pe is not None else None
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+def _sector_blocked_for_strategy(
+    code6: str,
+    trade_date: str,
+    config: dict,
+    strategy: str,
+) -> Tuple[bool, str]:
+    """Strategy-specific sector / bubble gates (P2)."""
+    bubble = compute_bubble_risk(code6, trade_date, config)
+    if strategy == "em_hot_momentum" and bubble.blacklist:
+        return True, f"em_hot_momentum: 板块派发门禁({bubble.sector_category})"
+    if strategy == "trend_pullback":
+        if bubble.sector_category in ("FOMO_DISTRIBUTION", "SYSTEMIC_LIQUIDATION", "PANIC_EXIT"):
+            return True, f"trend_pullback: 板块{bubble.sector_category}禁止抄底"
+        if bubble.sector_category not in ("ADV_ACCUMULATION", "MOM_INFLOW", "QUIET_ACCUMULATION", "NORMAL", ""):
+            if bubble.score >= 38:
+                return True, f"trend_pullback: 泡沫风险{bubble.score:.0f}分"
+    return False, ""
+
+
 def _apply_sqlite_report_to_item(
     item: Dict[str, Any],
     row: Dict[str, Any],
@@ -679,6 +755,10 @@ def main() -> int:
         init_db(config["results_dir"])
         trade_date = args.date.strip() or resolve_default_trade_date("600519", config)
         prog.step(f"trade_date={trade_date}")
+    set_config(config)
+    sector_blacklist = load_sector_blacklist(trade_date, config)
+    if sector_blacklist:
+        prog.step(f"板块派发黑名单: {', '.join(sector_blacklist[:6])}")
 
     # =====================================================================
     # STAGE 1: Fast Quantitative screening
@@ -729,6 +809,12 @@ def main() -> int:
                         if b.get("groupLabel") or b.get("name")
                     ]
                     prog.step(f"今日热点板块前五名: {top_boards}")
+                    if sector_blacklist:
+                        top_boards = [
+                            b for b in top_boards
+                            if not any(bl in b or b in bl for bl in sector_blacklist)
+                        ]
+                        prog.step(f"剔除派发板块后剩余: {top_boards}")
                     for board_name in top_boards:
                         ok_c, raw_c, board_detail = run_a_share_script(
                             "fetch_realtime.py",
@@ -910,6 +996,11 @@ def main() -> int:
                 screen_result = screen_em_fomo_exit(df, sentiment_by_code.get(code6, {}))
 
             if screen_result:
+                blocked, block_reason = _sector_blocked_for_strategy(
+                    code6, trade_date, config, args.strategy
+                )
+                if blocked:
+                    continue
                 screen_result["code"] = q["code"]
                 screen_result["name"] = q["name"]
                 screen_result["price"] = q["price"]
@@ -947,6 +1038,15 @@ def main() -> int:
             if is_r_flagged:
                 prog.step(f"剔除 {name}({code[-6:]}) 监管: {r_reason}")
                 item["prune_reason"] = r_reason
+                pruned_list.append(item)
+                continue
+
+            is_b_flagged, b_reason = evaluate_bubble_national_flags(
+                code, trade_date, config
+            )
+            if is_b_flagged:
+                prog.step(f"剔除 {name}({code[-6:]}) 资金/国家队: {b_reason}")
+                item["prune_reason"] = b_reason
                 pruned_list.append(item)
                 continue
 

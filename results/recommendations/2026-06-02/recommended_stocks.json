@@ -1,0 +1,20 @@
+{
+  "trade_date": "2026-06-02",
+  "strategy": "em_hot_momentum",
+  "curation": {
+    "skipped": false,
+    "method": "llm",
+    "portfolio_summary": "今日唯一候选标的603296华勤技术经深度报告审阅后，全部分析师（技术、情绪、新闻、基本面、Research Manager）一致给出HOLD且明确建议现价不追。英伟达AI PC概念催化虽真实，但短期超买严重（两日+17%）、新粉占比75.5%、超大单实际净流出、主力净流入仅+0.26%，叠加基本面数据缺失及报告存在公司识别错误，风险收益比极差。今日不推荐任何标的，空仓观望等待回调或L1级订单确认后再评估。",
+    "selected_count": 0,
+    "intentional_empty": true
+  },
+  "parameters": {
+    "top_n": 160,
+    "validate_top": 3,
+    "min_volume_amount": 50000000.0,
+    "skip_curation": false
+  },
+  "all_screened_count": 1,
+  "pruned": [],
+  "recommendations": []
+}

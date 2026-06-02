@@ -1,0 +1,152 @@
+{
+  "石油开采": {
+    "category": "NORMAL",
+    "probability": "Medium",
+    "confidence": 50.0,
+    "action_advice": "Hold & Watch",
+    "main_flow_t0_yi": -2.39,
+    "main_flow_3d_yi": -2.39,
+    "t0_inflow_density": -0.037635486768173826,
+    "update_time": "2026-06-02 11:26:43"
+  },
+  "汽车配件": {
+    "category": "QUIET_ACCUMULATION",
+    "probability": "High (Medium-Term)",
+    "confidence": 70.0,
+    "action_advice": "Accumulate (Patience Play - Invisible Institutional Buying)",
+    "main_flow_t0_yi": -0.02,
+    "main_flow_3d_yi": -0.02,
+    "t0_inflow_density": -4.579634229193749e-05,
+    "update_time": "2026-06-02 11:26:43"
+  },
+  "白酒": {
+    "category": "SYSTEMIC_LIQUIDATION",
+    "probability": "Extremely Low",
+    "confidence": 5.0,
+    "action_advice": "Sell / Avoid (Capital Flight - Do not catch the knife)",
+    "main_flow_t0_yi": -7.89,
+    "main_flow_3d_yi": -7.89,
+    "t0_inflow_density": -0.08033143712452308,
+    "update_time": "2026-06-02 11:26:43"
+  },
+  "保险": {
+    "category": "SYSTEMIC_LIQUIDATION",
+    "probability": "Extremely Low",
+    "confidence": 5.0,
+    "action_advice": "Sell / Avoid (Capital Flight - Do not catch the knife)",
+    "main_flow_t0_yi": -6.41,
+    "main_flow_3d_yi": -6.41,
+    "t0_inflow_density": -0.12769567868659515,
+    "update_time": "2026-06-02 11:26:43"
+  },
+  "元器件": {
+    "category": "MOM_INFLOW",
+    "probability": "High",
+    "confidence": 80.0,
+    "action_advice": "Overweight (Follow Strong Main Force Inflow)",
+    "main_flow_t0_yi": 29.97,
+    "main_flow_3d_yi": 29.97,
+    "t0_inflow_density": 0.011338522831342075,
+    "update_time": "2026-06-02 11:26:43"
+  },
+  "电气设备": {
+    "category": "SYSTEMIC_LIQUIDATION",
+    "probability": "Extremely Low",
+    "confidence": 5.0,
+    "action_advice": "Sell / Avoid (Capital Flight - Do not catch the knife)",
+    "main_flow_t0_yi": -20.6,
+    "main_flow_3d_yi": -20.6,
+    "t0_inflow_density": -0.014405701672665323,
+    "update_time": "2026-06-02 11:26:43"
+  },
+  "电信运营": {
+    "category": "NORMAL",
+    "probability": "Medium",
+    "confidence": 50.0,
+    "action_advice": "Hold & Watch",
+    "main_flow_t0_yi": -2.94,
+    "main_flow_3d_yi": -2.94,
+    "t0_inflow_density": -0.10138318038554092,
+    "update_time": "2026-06-02 11:26:43"
+  },
+  "专用机械": {
+    "category": "NORMAL",
+    "probability": "Medium",
+    "confidence": 50.0,
+    "action_advice": "Hold & Watch",
+    "main_flow_t0_yi": -1.42,
+    "main_flow_3d_yi": -1.42,
+    "t0_inflow_density": -0.0017237731487392903,
+    "update_time": "2026-06-02 11:26:43"
+  },
+  "半导体": {
+    "category": "MOM_INFLOW",
+    "probability": "High",
+    "confidence": 80.0,
+    "action_advice": "Overweight (Follow Strong Main Force Inflow)",
+    "main_flow_t0_yi": 57.12,
+    "main_flow_3d_yi": 57.12,
+    "t0_inflow_density": 0.024045510078156706,
+    "update_time": "2026-06-02 11:26:43"
+  },
+  "银行": {
+    "category": "MOM_INFLOW",
+    "probability": "High",
+    "confidence": 80.0,
+    "action_advice": "Overweight (Follow Strong Main Force Inflow)",
+    "main_flow_t0_yi": 11.66,
+    "main_flow_3d_yi": 11.66,
+    "t0_inflow_density": 0.05590671970529813,
+    "update_time": "2026-06-02 11:26:43"
+  },
+  "小金属": {
+    "category": "MOM_INFLOW",
+    "probability": "High",
+    "confidence": 80.0,
+    "action_advice": "Overweight (Follow Strong Main Force Inflow)",
+    "main_flow_t0_yi": 15.2,
+    "main_flow_3d_yi": 15.2,
+    "t0_inflow_density": 0.028571769230699682,
+    "update_time": "2026-06-02 11:26:43"
+  },
+  "证券": {
+    "category": "SYSTEMIC_LIQUIDATION",
+    "probability": "Extremely Low",
+    "confidence": 5.0,
+    "action_advice": "Sell / Avoid (Capital Flight - Do not catch the knife)",
+    "main_flow_t0_yi": -18.07,
+    "main_flow_3d_yi": -18.07,
+    "t0_inflow_density": -0.0982349698389558,
+    "update_time": "2026-06-02 11:26:43"
+  },
+  "通信设备": {
+    "category": "MOM_INFLOW",
+    "probability": "High",
+    "confidence": 80.0,
+    "action_advice": "Overweight (Follow Strong Main Force Inflow)",
+    "main_flow_t0_yi": 153.78,
+    "main_flow_3d_yi": 153.78,
+    "t0_inflow_density": 0.08844008286266407,
+    "update_time": "2026-06-02 11:26:43"
+  },
+  "软件服务": {
+    "category": "SYSTEMIC_LIQUIDATION",
+    "probability": "Extremely Low",
+    "confidence": 5.0,
+    "action_advice": "Sell / Avoid (Capital Flight - Do not catch the knife)",
+    "main_flow_t0_yi": -26.4,
+    "main_flow_3d_yi": -26.4,
+    "t0_inflow_density": -0.03762881401347205,
+    "update_time": "2026-06-02 11:26:43"
+  },
+  "化工原料": {
+    "category": "NORMAL",
+    "probability": "Medium",
+    "confidence": 50.0,
+    "action_advice": "Hold & Watch",
+    "main_flow_t0_yi": -3.24,
+    "main_flow_3d_yi": -3.24,
+    "t0_inflow_density": -0.00534162067095751,
+    "update_time": "2026-06-02 11:26:43"
+  }
+}
